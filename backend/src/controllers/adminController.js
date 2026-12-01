@@ -1,4 +1,4 @@
-﻿import adminService from '../services/adminService.js';
+import adminService from '../services/adminService.js';
 import uploadsService from '../services/uploadsService.js';
 
 const fail = (res, error) => res.status(error.status || 400).json({ error: error.message });
@@ -95,7 +95,14 @@ const getJobs = async (_req, res) => {
   try { res.json(await adminService.getJobs()); } catch (error) { fail(res, error); }
 };
 
+const getRevenue = async (req, res) => {
+  try {
+    res.json(await adminService.getRevenue(req.query.days));
+  } catch (error) { res.status(400).json({ error: error.message }); }
+};
+
 export default {
+  getRevenue,
   getStats, getListens, getAllPois, getPoi, createPoi, updatePoi, deletePoi,
   upload, listAudio, deleteAudio, regenerateAudio,
   listTours, createTour, updateTour, setTourStops, deleteTour,

@@ -3,7 +3,7 @@
 -- =====================================================================
 CREATE EXTENSION IF NOT EXISTS pgcrypto;   -- dùng cho crypt() của tài khoản admin
 
-CREATE TYPE account_role AS ENUM ('admin');
+CREATE TYPE account_role AS ENUM ('admin', 'staff');
 CREATE TYPE poi_category AS ENUM ('gate', 'statue', 'hall', 'garden', 'viewpoint', 'other');
 
 -- ---------- Tài khoản admin ----------
@@ -129,3 +129,13 @@ CREATE TABLE job_queue (
 );
 CREATE INDEX idx_job_queue_pick ON job_queue (status, run_after);
 CREATE UNIQUE INDEX idx_job_queue_dedupe ON job_queue (dedupe_key) WHERE dedupe_key IS NOT NULL;
+
+
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname='order_status') THEN CREATE TYPE order_status AS ENUM ('pending','paid','used','cancelled'); END IF; END $$;
+CREATE TABLE IF NOT EXISTS services (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, code VARCHAR(30) NOT NULL UNIQUE, unit_price NUMERIC(12,0) NOT NULL, is_active BOOLEAN NOT NULL DEFAULT TRUE);
+CREATE TABLE IF NOT EXISTS service_translations (service_id BIGINT REFERENCES services(id) ON DELETE CASCADE, language_code VARCHAR(5) REFERENCES languages(code), name VARCHAR(150) NOT NULL, description TEXT, unit VARCHAR(50), PRIMARY KEY(service_id,language_code));
+CREATE TABLE IF NOT EXISTS orders (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, order_code VARCHAR(20) UNIQUE NOT NULL, qr_token VARCHAR(40) UNIQUE NOT NULL, device_id VARCHAR(64), service_id BIGINT REFERENCES services(id), quantity INT NOT NULL, unit_price NUMERIC(12,0) NOT NULL, total_amount NUMERIC(12,0) NOT NULL, customer_name VARCHAR(100) NOT NULL, customer_phone VARCHAR(20) NOT NULL, visit_date DATE NOT NULL, note TEXT, status order_status NOT NULL DEFAULT 'pending', payment_method VARCHAR(30) NOT NULL DEFAULT 'bank_transfer', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), paid_at TIMESTAMPTZ, confirmed_by BIGINT REFERENCES accounts(id), used_at TIMESTAMPTZ, checked_by BIGINT REFERENCES accounts(id), customer_deleted_at TIMESTAMPTZ);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_deleted_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+CREATE INDEX IF NOT EXISTS idx_orders_device ON orders(device_id);
+CREATE INDEX IF NOT EXISTS idx_orders_paid ON orders(paid_at);

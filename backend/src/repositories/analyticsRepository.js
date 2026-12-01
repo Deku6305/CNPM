@@ -95,7 +95,10 @@ export const stats = async () => {
       (SELECT count(*) FROM app_sessions)::int AS visitors,
       (SELECT count(*) FROM app_sessions WHERE first_seen >= date_trunc('day', now()))::int AS "newToday",
       (SELECT count(*) FROM poi_listens)::int AS listens,
-      (SELECT count(*) FROM location_tracks)::int AS "trackPoints"
+      (SELECT count(*) FROM location_tracks)::int AS "trackPoints",
+      (SELECT count(*) FROM orders WHERE status = 'pending')::int AS pending,
+      COALESCE((SELECT sum(total_amount) FROM orders WHERE status IN ('paid','used') AND paid_at >= ((now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')), 0)::float AS "revenueToday",
+      COALESCE((SELECT sum(total_amount) FROM orders WHERE status IN ('paid','used')), 0)::float AS "revenueTotal"
   `);
   const { rows: onlineByLang } = await db.query(`
     SELECT COALESCE(lang, '?') AS lang, count(*)::int AS n
@@ -110,7 +113,7 @@ export const listensByPoi = async () => {
   const { rows } = await db.query(`
     SELECT p.id, p.code, COALESCE(t.title, p.code) AS title,
            l.language_code AS lang, count(l.id)::int AS n
-      FROM pois p 
+      FROM pois p
       LEFT JOIN poi_translations t ON t.poi_id = p.id AND t.language_code = 'vi'
       LEFT JOIN poi_listens l ON l.poi_id = p.id
      GROUP BY p.id, t.title, l.language_code

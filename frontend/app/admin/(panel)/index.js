@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import QRCode from 'react-native-qrcode-svg';
 import { api } from '../../../src/shared/api';
 import { useAuth } from '../../../src/shared/auth';
 import { usePoll } from '../../../src/shared/hooks';
 import { BarRow, Banner, Card, ErrorState, H, LoadingView, SectionTitle, StatCard } from '../../../src/shared/ui';
-import { C } from '../../../src/shared/theme';
+import { C, vnd } from '../../../src/shared/theme';
 
 const DAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const today = () => { const d = new Date(); return `${DAYS[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; };
@@ -32,6 +33,8 @@ export default function Overview() {
   const [stats, setStats] = useState(null);
   const [listens, setListens] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [qrInput, setQrInput] = useState(Platform.OS === 'web' && typeof window !== 'undefined' ? `${window.location.origin}/user` : '');
+  const [qrUrl, setQrUrl] = useState('');
   const { err, reload } = usePoll(async () => {
     const [s, l] = await Promise.all([api('/api/admin/stats', { token }), api('/api/admin/listens', { token })]);
     setStats(s); setListens(l);
@@ -73,6 +76,31 @@ export default function Overview() {
           </View>
         </>
       ) : null}
+
+      <SectionTitle title="Tạo mã QR truy cập website" />
+      <Card style={{ alignItems: 'center' }}>
+        <Text style={{ color: C.muted, fontSize: 13, textAlign: 'center', marginBottom: 10 }}>Nhập đường dẫn website dành cho người dùng. Mặc định là đường dẫn /user trên địa chỉ web hiện tại.</Text>
+        <TextInput
+          value={qrInput}
+          onChangeText={setQrInput}
+          placeholder="https://tenmiencuaban.com/user"
+          placeholderTextColor="#9CA3AF"
+          autoCapitalize="none"
+          keyboardType="url"
+          style={{ width: '100%', borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 11, color: C.text, marginBottom: 10 }}
+        />
+        <Pressable onPress={() => { const value = qrInput.trim(); if (/^https?:\/\//i.test(value)) setQrUrl(value); }}
+          style={({ pressed }) => ({ backgroundColor: C.primary, borderRadius: 10, paddingVertical: 11, paddingHorizontal: 18, opacity: pressed ? 0.85 : 1, marginBottom: 12 })}>
+          <Text style={{ color: '#fff', fontWeight: '700' }}>Tạo mã QR</Text>
+        </Pressable>
+        {qrUrl ? (
+          <View style={{ alignItems: 'center', padding: 12, backgroundColor: '#fff', borderRadius: 12 }}>
+            <QRCode value={qrUrl} size={220} />
+        </View>
+        ) : null}
+        {qrUrl ? <Text selectable style={{ color: C.text, fontSize: 12, textAlign: 'center', marginTop: 10 }}>{qrUrl}</Text> : null}
+        {qrInput.trim() && !/^https?:\/\//i.test(qrInput.trim()) ? <Text style={{ color: C.danger, fontSize: 12, marginTop: 4 }}>Đường dẫn phải bắt đầu bằng http:// hoặc https://</Text> : null}
+      </Card>
 
       <SectionTitle title="Truy cập nhanh" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 6 }}>

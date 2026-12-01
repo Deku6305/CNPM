@@ -98,7 +98,7 @@ if (Platform.OS !== 'web' && TaskManager?.defineTask && !TaskManager.isTaskDefin
 
     state.last = pruneCooldown(state.last);
     await AsyncStorage.setItem(BG_STATE, JSON.stringify(state)).catch(() => {});
-    await queueTracks(deviceId, points);
+    if ((await loadPrefs()).shareTracks === true) await queueTracks(deviceId, points);
     await Promise.allSettled([flushListens(), flushTracks(deviceId)]);
   });
 }

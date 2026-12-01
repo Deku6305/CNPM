@@ -1,51 +1,51 @@
-// Phiên đăng nhập cho admin
+// Phiên đăng nhập tách riêng cho admin và staff
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, setUnauthorizedHandler } from './api';
 
 const Ctx = createContext(null);
-const KEY = 'auth_admin';
 
 export function AuthProvider({ children }) {
-  const [s, setS] = useState({ admin: null, ready: false });
-
+  const [s, setS] = useState({ admin: null, staff: null, ready: false });
   useEffect(() => {
     (async () => {
-      const a = await AsyncStorage.getItem(KEY);
-      setS({ admin: a ? JSON.parse(a) : null, ready: true });
+      const [a, st] = await Promise.all([AsyncStorage.getItem('auth_admin'), AsyncStorage.getItem('auth_staff')]);
+      setS({ admin: a ? JSON.parse(a) : null, staff: st ? JSON.parse(st) : null, ready: true });
     })();
   }, []);
 
-  // Token hết hạn hoặc JWT_SECRET đổi -> xoá phiên cũ để về trang đăng nhập
   useEffect(() => {
-    setUnauthorizedHandler(() => {
-      AsyncStorage.removeItem(KEY).catch(() => {});
-      setS((x) => (x.admin ? { ...x, admin: null } : x));
+    setUnauthorizedHandler((token) => {
+      setS((prev) => {
+        const next = { ...prev };
+        for (const role of ['admin', 'staff']) if (prev[role]?.token === token) {
+          AsyncStorage.removeItem('auth_' + role).catch(() => {}); next[role] = null;
+        }
+        return next;
+      });
     });
     return () => setUnauthorizedHandler(null);
   }, []);
-
-  const login = async (email, password) => {
+  const login = async (role, email, password) => {
     const r = await api('/api/auth/login', { method: 'POST', body: { email, password } });
-    if (r.user.role !== 'admin') throw new Error('Tài khoản này không có quyền truy cập trang này');
+    if (r.user.role !== role) throw new Error('Tài khoản này không có quyền truy cập trang này');
     const v = { token: r.token, user: r.user };
-    await AsyncStorage.setItem(KEY, JSON.stringify(v));
-    setS((x) => ({ ...x, admin: v }));
+    await AsyncStorage.setItem('auth_' + role, JSON.stringify(v));
+    setS((x) => ({ ...x, [role]: v }));
   };
-  const logout = async () => {
-    await AsyncStorage.removeItem(KEY);
-    setS((x) => ({ ...x, admin: null }));
+  const logout = async (role) => {
+    await AsyncStorage.removeItem('auth_' + role);
+    setS((x) => ({ ...x, [role]: null }));
   };
   return <Ctx.Provider value={{ ...s, login, logout }}>{children}</Ctx.Provider>;
 }
 
-export function useAuth() {
+export function useAuth(role = 'admin') {
   const c = useContext(Ctx);
   return {
-    ready: c.ready, session: c.admin, token: c.admin?.token,
-    login: (e, p) => c.login(e, p), logout: () => c.logout(),
+    ready: c.ready, session: c[role], token: c[role]?.token,
+    login: (e, p) => c.login(role, e, p), logout: () => c.logout(role),
   };
 }
 
-// Giữ tương thích với các chỗ còn gọi useAuth('admin')
-export const useAdminAuth = useAuth;
+export const useAdminAuth = () => useAuth('admin');

@@ -17,4 +17,11 @@ router.get('/tours', controller.getAllTours);
 router.get('/sync', controller.sync);
 router.post('/tracks', controller.saveTracks);
 
+router.get('/services', controller.getAllServices);
+router.post('/orders', controller.createOrder);
+router.get('/orders', controller.getOrdersByDevice);
+router.delete('/orders/:id', controller.deleteCustomerOrder);
+router.post('/chat', controller.chat);
+router.get('/route', controller.route);
+
 export default router;

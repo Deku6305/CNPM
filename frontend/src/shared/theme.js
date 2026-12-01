@@ -1,38 +1,16 @@
-import { Platform } from 'react-native';
-
-// Bảng màu "sơn mài – mạ vàng" cho khu vực người dùng.
-// Các khoá cũ (primary, card, border…) vẫn giữ để trang quản trị không phải sửa.
 export const C = {
-  primary: '#8A2B1B',
-  primaryDark: '#5C1710',
-  primaryLight: '#F7E6D2',
-  accent: '#C0913C',
-  accentSoft: '#F0DFB6',
-  gold: '#C9A227',
-  bg: '#FBF6EC',
-  card: '#FFFDF8',
-  surface: '#FFF8EC',
-  subtle: '#F2E8D8',
-  text: '#241B16',
-  muted: '#7C6B5D',
-  border: '#EADFCB',
-  onPrimary: '#FFF6E6',
-  jade: '#2E6B58',
-  night: '#1E1310',
+  primary: '#9A3412', primaryLight: '#FFEDD5', bg: '#FFFBF5', card: '#FFFFFF',
+  text: '#1F2937', muted: '#6B7280', border: '#E5E7EB',
   ok: '#15803D', okBg: '#DCFCE7', warn: '#B45309', warnBg: '#FEF3C7', danger: '#B91C1C', dangerBg: '#FEE2E2',
   info: '#1D4ED8', infoBg: '#DBEAFE',
+  // bổ sung (không ảnh hưởng màn hình cũ)
+  primaryDark: '#7C2D12', surface: '#FFF7ED', subtle: '#F3F4F6',
 };
-
-// Serif cho tiêu đề (cảm giác trang kinh – bia đá), sans cho nội dung.
-export const FONT = {
-  serif: Platform.select({ web: 'Georgia, "Times New Roman", serif', ios: 'Georgia', android: 'serif', default: 'serif' }),
-  sans: Platform.select({ web: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', default: undefined }),
-};
-
-export const SHADOW = {
-  shadowColor: '#3A1F14',
-  shadowOpacity: 0.12,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 8 },
-  elevation: 8,
+export const vnd = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+// Rút gọn số tiền cho nhãn biểu đồ: 1.250.000 -> 1,3tr ; 45.000 -> 45k
+export const vndShort = (n) => {
+  const v = Number(n) || 0;
+  if (v >= 1e6) return (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 1).replace('.', ',') + 'tr';
+  if (v >= 1e3) return Math.round(v / 1e3) + 'k';
+  return String(Math.round(v));
 };

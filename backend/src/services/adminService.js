@@ -1,3 +1,4 @@
+import { db } from '../configs/database.js';
 // Nghiệp vụ quản trị: thống kê, CMS POI/tuyến/audio, lịch sử nghe, analytics. Không chứa SQL.
 import fs from 'fs';
 import path from 'path';
@@ -117,7 +118,58 @@ export const getTranslations = async () => ({
 
 export const getJobs = () => jobsService.getStats();
 
+export const getRevenue = async (days) => {
+    try {
+        const n = [7, 14, 30].includes(Number(days)) ? Number(days) : 7;
+        // One statement gives all totals the same snapshot and Vietnam calendar.
+        const { rows } = await db.query(`
+            WITH calendar AS (
+                SELECT ((now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - i)::date AS day
+                FROM generate_series(0, $1::int - 1) AS g(i)
+            ), paid AS (
+                SELECT service_id, total_amount,
+                       (paid_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day
+                FROM orders
+                WHERE status IN ('paid', 'used')
+                  AND paid_at >= (((now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                                   - ($1::int - 1))::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+                  AND paid_at < (((now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                                   + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+            )
+            SELECT to_char(c.day, 'YYYY-MM-DD') AS day,
+                   s.code, COALESCE(st.name, s.code) AS name,
+                   COALESCE(sum(p.total_amount), 0)::float AS revenue,
+                   count(p.service_id)::int AS orders
+            FROM calendar c CROSS JOIN services s
+            LEFT JOIN service_translations st
+              ON st.service_id = s.id AND st.language_code = 'vi'
+            LEFT JOIN paid p ON p.service_id = s.id AND p.day = c.day
+            GROUP BY c.day, s.id, s.code, st.name
+            ORDER BY c.day DESC, s.id
+        `, [n]);
+        const dayMap = new Map();
+        const serviceMap = new Map();
+        for (const r of rows) {
+            const amount = Number(r.revenue);
+            if (!dayMap.has(r.day)) dayMap.set(r.day, { day: r.day, total: 0, services: {} });
+            const day = dayMap.get(r.day);
+            day.total += amount;
+            day.services[r.code] = amount;
+            if (!serviceMap.has(r.code)) {
+                serviceMap.set(r.code, { code: r.code, name: r.name, revenue: 0, orders: 0 });
+            }
+            const service = serviceMap.get(r.code);
+            service.revenue += amount;
+            service.orders += Number(r.orders);
+        }
+        const byDay = [...dayMap.values()];
+        const byService = [...serviceMap.values()];
+        const total = byDay.reduce((sum, day) => sum + day.total, 0);
+        return { total, byService, byDay };
+    } catch (error) { throw error; }
+};
 export default {
+  getRevenue,
   getStats, getListens, getAllPois, getPoi, createPoi, updatePoi, deletePoi,
   regenerateAudio, listAudio, deleteAudio,
   listTours, createTour, updateTour, setTourStops, deleteTour,

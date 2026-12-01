@@ -1,10 +1,14 @@
+import Accounts from "./Accounts.js";
 import Languages from "./Languages.js";
 import Pois from "./Pois.js";
 import PoiTranslations from "./PoiTranslations.js";
 import Tours from "./Tours.js";
 import TourTranslations from "./TourTranslations.js";
 import TourPois from "./TourPois.js";
+import Services from "./Services.js";
+import ServiceTranslations from "./ServiceTranslations.js";
 import PoiListens from "./PoiListens.js";
+import Orders from "./Orders.js";
 
 // =========================================================
 // POI - PoiTranslations
@@ -67,6 +71,22 @@ TourTranslations.belongsTo(Languages, {
 });
 
 // =========================================================
+// Language - ServiceTranslations
+// =========================================================
+
+Languages.hasMany(ServiceTranslations, {
+    foreignKey: "language_code",
+    sourceKey: "code",
+    as: "serviceTranslations",
+});
+
+ServiceTranslations.belongsTo(Languages, {
+    foreignKey: "language_code",
+    targetKey: "code",
+    as: "language",
+});
+
+// =========================================================
 // Tour - TourTranslations
 // =========================================================
 
@@ -106,4 +126,60 @@ TourPois.belongsTo(Pois, {
 Pois.hasMany(TourPois, {
     foreignKey: "poi_id",
     as: "tourStops",
+});
+
+// =========================================================
+// Service - ServiceTranslations
+// =========================================================
+
+Services.hasMany(ServiceTranslations, {
+    foreignKey: "service_id",
+    as: "translations",
+});
+
+ServiceTranslations.belongsTo(Services, {
+    foreignKey: "service_id",
+    as: "service",
+});
+
+// =========================================================
+// Service - Orders
+// =========================================================
+
+Services.hasMany(Orders, {
+    foreignKey: "service_id",
+    as: "orders",
+});
+
+Orders.belongsTo(Services, {
+    foreignKey: "service_id",
+    as: "service",
+});
+
+// =========================================================
+// Account - Orders confirmed_by
+// =========================================================
+
+Accounts.hasMany(Orders, {
+    foreignKey: "confirmed_by",
+    as: "confirmedOrders",
+});
+
+Orders.belongsTo(Accounts, {
+    foreignKey: "confirmed_by",
+    as: "confirmedBy",
+});
+
+// =========================================================
+// Account - Orders checked_by
+// =========================================================
+
+Accounts.hasMany(Orders, {
+    foreignKey: "checked_by",
+    as: "checkedOrders",
+});
+
+Orders.belongsTo(Accounts, {
+    foreignKey: "checked_by",
+    as: "checkedBy",
 });

@@ -1,0 +1,25 @@
+CAP NHAT CHUA LINH UNG - 01/12/2026
+
+Ban hop nhat giu QR website, START_PROJECT.bat, dich vu, doanh thu, don hang, nhan vien, chat AI va 3 tuyen cu. Bo sung CMS POI, ban dich, audio, tuyen, lich su nghe, analytics, anh, offline, GPS/TTS settings, narration service va worker. GPS analytics opt-in, tat mac dinh. Duong tham quan la duong tham khao, khong phai navigation theo loi di.
+
+CAI DAT TREN DU AN DANG CHAY (PowerShell tai thu muc chua docker-compose.yml)
+1. Dung START_PROJECT.bat bang Enter. Sao luu thu muc code va giu lai .env goc, frontend/.env.
+2. Giai nen ZIP va copy cac file vao dung thu muc goc dang dung. Khong doi ten thu muc du an Compose.
+3. Mo Docker Desktop. Chay docker compose up -d db va doi healthy.
+4. Sao luu DB vao file linhung-before-merge.dump (khong chia se vi co du lieu khach).
+   docker exec linhung_db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/linhung-before-merge.dump'
+   docker cp linhung_db:/tmp/linhung-before-merge.dump .\linhung-before-merge.dump
+   Neu backup that bai, dung lai.
+5. Chay migration (khong xoa volume):
+   docker cp .\database\migrations\2026-12-01_merge_additive.sql linhung_db:/tmp/linhung-merge.sql
+   docker exec linhung_db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /tmp/linhung-merge.sql'
+   Chi tiep tuc khi COMMIT thanh cong.
+6. docker compose up -d --build
+7. cd frontend
+   npm.cmd install
+   cd ..
+8. cmd.exe /d /k START_PROJECT.bat
+
+Khong chay docker compose down -v. Khong copy .env cua nguoi khac. Thay mat khau demo, JWT_SECRET va thong tin ngan hang truoc khi public. GEMINI_API_KEY/TTS can cau hinh de dich va sinh audio. Toa do POI moi trong nguon la du lieu mau, can xac minh.
+
+Kiem tra: lint 61 file backend, 13 unit test, JSX va import tuong doi 50 file frontend. Chua test Docker/PostgreSQL/Expo tren Windows.

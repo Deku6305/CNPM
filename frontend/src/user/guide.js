@@ -10,7 +10,7 @@ import { distance } from '../shared/geo';
 import {
   createGeofenceTracker, isUsablePoint, pruneCooldown, canTrigger, COOLDOWN_MS,
 } from '../shared/geofence';
-import { loadPrefs, resolvePrefs } from '../shared/prefs';
+import { loadPrefs, resolvePrefs, getPrefs } from '../shared/prefs';
 import {
   getBundle, syncBundle, precacheAudio, flushAll, queueTracks,
 } from './offline';
@@ -151,8 +151,10 @@ export function GuideProvider({ children }) {
     setLoc({ latitude: point.latitude, longitude: point.longitude });
 
     // Gom điểm GPS để vẽ heatmap (ẩn danh), gửi theo lô
-    pointsRef.current.push({ ...point, at: new Date(position.timestamp || Date.now()).toISOString() });
-    if (pointsRef.current.length >= 15 || Date.now() - lastFlushRef.current > MIN_MS) flushPoints();
+    if (getPrefs().shareTracks === true) {
+      pointsRef.current.push({ ...point, at: new Date(position.timestamp || Date.now()).toISOString() });
+      if (pointsRef.current.length >= 15 || Date.now() - lastFlushRef.current > MIN_MS) flushPoints();
+    } else { pointsRef.current = []; }
 
     const result = trackerRef.current.update(point, poisRef.current, Date.now(), resolvePrefs());
     if (!result.entered || popupRef.current) return;

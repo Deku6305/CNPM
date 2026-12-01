@@ -19,6 +19,6 @@ const me = async (req, res) => {
 
 export default {
   login,
-  me: [requireRole("admin"), me],
+  me: [requireRole("admin", "staff"), me],
 };
 
