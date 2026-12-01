@@ -1,0 +1,8 @@
+[
+  "frontend/app/poi/_layout.js",
+  "backend/src/services/visitorSessions.js",
+  "backend/src/routes/visitorRoute.js",
+  "frontend/src/shared/visitorAccess.js",
+  "frontend/src/shared/VisitorSession.js",
+  "frontend/src/shared/VisitQR.js"
+]

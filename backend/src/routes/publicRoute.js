@@ -1,7 +1,11 @@
 import express from 'express';
 import controller from '../controllers/publicController.js';
 
+import { requireVisitor } from './visitorRoute.js';
+
 const router = express.Router();
+// Require a valid visit only for public visitor APIs, not admin/auth routes.
+router.use(['/languages', '/sessions', '/pois', '/listens', '/tours', '/sync', '/tracks', '/services', '/orders', '/chat', '/route'], requireVisitor);
 
 router.get('/languages', controller.getLanguages);
 router.post('/sessions/heartbeat', controller.heartbeat);

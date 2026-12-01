@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { api } from '../shared/api';
+import { getVisitToken } from '../shared/visitorAccess';
 import { useLang } from '../shared/i18n';
 import { Btn, ErrorState } from '../shared/ui';
 import { C } from '../shared/theme';
@@ -35,6 +36,8 @@ export default function NarrationPlayer({ poiId, autoPlay = false, source = 'man
   }, [poiId, deviceId]);
 
   const start = useCallback(async (d, manual = false) => {
+    const visit = getVisitToken();
+    if (!visit) return;
     lastLang.current = d.lang || lang;
     startedAt.current = Date.now();
     listenId.current = null;
@@ -61,6 +64,7 @@ export default function NarrationPlayer({ poiId, autoPlay = false, source = 'man
       text: d.text, audioUrl: d.audioUrl ? await resolveAudioUrl(d.audioUrl) : null,
       onEnd: () => { setPlaying(false); finish(true); },
     };
+    if (getVisitToken() !== visit) return;
     if (autoPlay) {
       const accepted = enqueue(item);
       if (!accepted) setPlaying(false);

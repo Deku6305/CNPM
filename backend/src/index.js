@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import publicRoute from './routes/publicRoute.js';
+import visitorRoute from './routes/visitorRoute.js';
 import authRoute from './routes/authRoute.js';
 import accountsRoute from './routes/accountsRoute.js';
 import staffRoute from './routes/staffRoute.js';
@@ -30,6 +31,7 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
+app.use('/api/visitor', visitorRoute);
 app.use('/api', publicRoute);
 app.use('/api/auth', authRoute);
 app.use('/api/accounts', accountsRoute);

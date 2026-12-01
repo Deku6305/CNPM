@@ -3,6 +3,7 @@
 // - play(): dùng khi người dùng bấm nghe, ưu tiên tuyệt đối (xoá hàng đợi)
 // - stop(): dừng audio/TTS và xoá hàng đợi
 import * as Speech from 'expo-speech';
+import { getVisitToken } from '../shared/visitorAccess';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { getPrefs, resolvePrefs } from '../shared/prefs';
 
@@ -68,6 +69,8 @@ export async function stop() {
 // Phát một mục; Promise kết thúc khi audio/TTS xong, lỗi hoặc bị stop()
 function startItem(item) {
   const mine = ++ticket;
+  const visit = getVisitToken();
+  if (!visit) return Promise.resolve();
   return new Promise((resolve) => {
     let settled = false;
     let timer = null;
@@ -84,6 +87,7 @@ function startItem(item) {
     notify();
 
     const speakText = () => {
+      if (mine !== ticket || getVisitToken() !== visit) { finish(); return; }
       const prefs = resolvePrefs(getPrefs(), item.lang);
       try {
         Speech.speak(item.text || '', {
@@ -108,6 +112,7 @@ function startItem(item) {
       (async () => {
         try {
           await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true });
+          if (mine !== ticket || getVisitToken() !== visit) { finish(); return; }
           const p = createAudioPlayer({ uri: item.audioUrl });
           player = p;
           p.addListener('playbackStatusUpdate', (st) => {
@@ -155,6 +160,7 @@ async function drain() {
 
 // Đưa vào hàng đợi (auto). Trả về false nếu trùng POI/ngôn ngữ vừa phát hoặc đang chờ.
 export function enqueue(item) {
+  if (!getVisitToken()) return false;
   const key = keyOf(item);
   if (recentlyPlayed(item.poiId, item.lang)) return false;
   if ((current && keyOf(current) === key) || queue.some((x) => keyOf(x) === key)) return false;
@@ -165,11 +171,14 @@ export function enqueue(item) {
 
 // Phát ngay (thao tác tay): ngắt mục đang phát và xoá hàng đợi auto
 export async function play(item) {
+  const visit = getVisitToken();
+  if (!visit) return;
   await stop();
   // Đợi vòng lặp cũ thoát hẳn để mục mới chắc chắn được phát
   for (let i = 0; draining && i < 50; i++) {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
+  if (getVisitToken() !== visit) return;
   queue = [item];
   drain();
 }
