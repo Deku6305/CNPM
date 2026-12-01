@@ -51,6 +51,13 @@ function Wait-Http([string]$url, [int]$seconds, [bool]$health, $process, [string
     } while ((Get-Date) -lt $deadline)
     throw "$label did not respond: $url. Check Docker, network or the logs in $logDir"
 }
+function Get-LanIp {
+    $ip = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254*' -and $_.PrefixOrigin -ne 'WellKnown' } |
+        Select-Object -First 1
+    if ($ip) { return $ip.IPAddress }
+    return '127.0.0.1'
+}
 function Start-Tunnel([int]$port, [string]$name, [string]$testPath, [bool]$health) {
     $p = Start-Logged $cloudflared "tunnel --protocol http2 --url http://127.0.0.1:$port" $root $name
     $deadline = (Get-Date).AddSeconds(90)
@@ -105,7 +112,16 @@ try {
     Wait-Http 'http://127.0.0.1:3001/api/health' 90 $true $null 'Local API'
 
     Step '[2/5] Starting public API tunnel...'
-    $api = Start-Tunnel 3001 'api-tunnel' '/api/health' $true
+    $api = $null
+    try { $api = Start-Tunnel 3001 'api-tunnel' '/api/health' $true }
+    catch {
+        # Cloudflare gioi han quick tunnel (429) -> van chay duoc trong LAN.
+        Write-Host "Khong tao duoc tunnel API: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+    if (-not $api) {
+        $api = 'http://' + (Get-LanIp) + ':3001'
+        Write-Host "Chay o che do LAN: $api" -ForegroundColor Yellow
+    }
 
     Step '[3/5] Updating frontend/.env and starting Expo...'
     $envPath = Join-Path $front '.env'
@@ -121,8 +137,13 @@ try {
     Wait-Http 'http://127.0.0.1:8081/admin/login' 180 $false $expo 'Expo Web'
 
     Step '[4/5] Starting public website tunnel...'
-    $web = Start-Tunnel 8081 'web-tunnel' '/user' $false
-    $userUrl = "$web/user"
+    $web = $null
+    try { $web = Start-Tunnel 8081 'web-tunnel' '/user' $false }
+    catch {
+        Write-Host "Khong tao duoc tunnel web: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+    if ($web) { $userUrl = "$web/user" }
+    else { $userUrl = 'http://' + (Get-LanIp) + ':8081/user' }
 
     Step '[5/5] Ready - opening Admin...'
     Write-Host "API : $api" -ForegroundColor Green

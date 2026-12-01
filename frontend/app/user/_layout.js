@@ -26,7 +26,6 @@ export default function UserLayout() {
       >
         <Tabs.Screen name="index" options={{ title: t('tab_explore'), tabBarIcon: icon('headset') }} />
         <Tabs.Screen name="map" options={{ title: t('tab_map'), tabBarIcon: icon('map') }} />
-        <Tabs.Screen name="services" options={{ title: t('tab_services'), tabBarIcon: icon('ticket') }} />
         <Tabs.Screen name="settings" options={{ title: t('tab_settings'), tabBarIcon: icon('settings') }} />
       </Tabs>
       <NarrationModal />

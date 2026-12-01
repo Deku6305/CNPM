@@ -4,6 +4,12 @@ import contentService from '../services/ContentService.js';
 
 const originOf = (req) => `${req.get('x-forwarded-proto') === 'https' ? 'https' : req.protocol}://${req.get('host')}`;
 
+// Chỉ đường đi bộ: gọi OSRM, nếu lỗi/mất mạng thì quay về nối thẳng các điểm.
+const OSRM_URL = process.env.OSRM_URL || 'https://router.project-osrm.org';
+const OSRM_TIMEOUT_MS = Number(process.env.OSRM_TIMEOUT_MS || 6000);
+const ROUTE_CACHE_MS = Number(process.env.ROUTE_CACHE_MS || 60000);
+const routeCache = new Map();
+
 const getLanguages = async (_req, res) => {
   try {
     res.json(publicService.getLanguages());
@@ -126,12 +132,40 @@ const route = async (req, res) => {
       const lng = (point[1] - previous[1]) * 111000;
       return total + Math.sqrt(lat * lat + lng * lng);
     }, 0);
-    res.json({
+    const straight = {
       provider: "straight-line",
       distance,
       duration: distance / 1.3,
       coordinates: points.map(([latitude, longitude]) => ({ latitude, longitude })),
-    });
+    };
+
+    // Mỗi toạ độ OSRM nhận dạng lng,lat; nhiều điểm cách nhau bằng ";".
+    const key = points.map((point) => point.join(",")).join(";");
+    const cached = routeCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return res.json(cached.value);
+
+    try {
+      const query = points.map(([latitude, longitude]) => `${longitude},${latitude}`).join(";");
+      const response = await fetch(
+        `${OSRM_URL}/route/v1/foot/${query}?overview=full&geometries=geojson`,
+        { signal: AbortSignal.timeout(OSRM_TIMEOUT_MS) },
+      );
+      if (!response.ok) throw new Error(`OSRM HTTP ${response.status}`);
+      const data = await response.json();
+      const best = data.code === "Ok" && Array.isArray(data.routes) ? data.routes[0] : null;
+      if (!best?.geometry?.coordinates?.length) throw new Error("OSRM không trả tuyến");
+      const value = {
+        provider: "osrm",
+        distance: best.distance,
+        duration: best.duration,
+        coordinates: best.geometry.coordinates.map(([longitude, latitude]) => ({ latitude, longitude })),
+      };
+      routeCache.set(key, { value, expiresAt: Date.now() + ROUTE_CACHE_MS });
+      return res.json(value);
+    } catch {
+      // Giữ bản đồ luôn dùng được khi OSRM chết hoặc mạng nội bộ chặn.
+      return res.json(straight);
+    }
   } catch (error) { res.status(400).json({ error: error.message }); }
 };
 

@@ -19,7 +19,7 @@ export function AuthProvider({ children }) {
       setS((prev) => {
         const next = { ...prev };
         for (const role of ['admin', 'staff']) if (prev[role]?.token === token) {
-          AsyncStorage.removeItem('auth_' + role).catch(() => {}); next[role] = null;
+          AsyncStorage.removeItem('auth_' + role).catch(() => { }); next[role] = null;
         }
         return next;
       });
@@ -29,7 +29,7 @@ export function AuthProvider({ children }) {
   const login = async (role, email, password) => {
     const r = await api('/api/auth/login', { method: 'POST', body: { email, password } });
     if (r.user.role !== role) throw new Error('Tài khoản này không có quyền truy cập trang này');
-    const v = { token: r.token, user: r.user };
+    const v = { token: r.token, user: r.user, loginAt: new Date().toISOString() };
     await AsyncStorage.setItem('auth_' + role, JSON.stringify(v));
     setS((x) => ({ ...x, [role]: v }));
   };
