@@ -3,6 +3,8 @@ import express from 'express';
 import cors from 'cors';
 import publicRoute from './routes/publicRoute.js';
 import authRoute from './routes/authRoute.js';
+import accountsRoute from './routes/accountsRoute.js';
+import staffRoute from './routes/staffRoute.js';
 import adminRoute from './routes/adminRoute.js';
 import narrationService from './services/narrationService.js';
 import narrationClient from './services/narrationClient.js';
@@ -30,6 +32,8 @@ app.get('/api/health', async (_req, res) => {
 
 app.use('/api', publicRoute);
 app.use('/api/auth', authRoute);
+app.use('/api/accounts', accountsRoute);
+app.use('/api/staff', staffRoute);
 app.use('/api/admin', adminRoute);
 
 app.use((err, _req, res, _next) => {

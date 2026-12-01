@@ -18,7 +18,7 @@ export async function api(path, { method = 'GET', body, token } = {}) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && token && onUnauthorized) onUnauthorized();
+    if (res.status === 401 && token && onUnauthorized) onUnauthorized(token);
     throw new Error(data.error || `HTTP ${res.status}`);
   }
   return data;

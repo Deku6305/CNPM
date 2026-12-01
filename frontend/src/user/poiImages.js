@@ -1,5 +1,3 @@
-import { API_URL } from '../config';
-
 // Ảnh minh hoạ đóng gói sẵn theo mã POI, dùng khi POI chưa có imageUrl từ CMS.
 export const POI_IMAGES = {
   CONG_TAM_QUAN: require('../../assets/pois/cong-tam-quan.jpg'),
@@ -11,11 +9,5 @@ export const POI_IMAGES = {
   DIEM_NGAM_VINH: require('../../assets/pois/diem-ngam-vinh.jpg'),
 };
 
-export const poiImage = (code) => POI_IMAGES[code] || null;
-
-// Ưu tiên ảnh từ CMS, sau đó mới đến ảnh đóng gói sẵn.
-export const poiImageSource = (poi) => {
-  const url = poi?.imageUrl;
-  if (url) return { uri: /^https?:/.test(url) ? url : `${API_URL}${url}` };
-  return poiImage(poi?.code);
-};
+const aliases = { LU_GATE: 'CONG_TAM_QUAN', LU_MAINHALL: 'CHANH_DIEN', LU_ARHAT: 'VUON_LA_HAN', LU_STATUE: 'TUONG_QUAN_AM', LU_VIEW: 'DIEM_NGAM_VINH' };
+export const poiImage = (code) => POI_IMAGES[code] || POI_IMAGES[aliases[code]] || null;

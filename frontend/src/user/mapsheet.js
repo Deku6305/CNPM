@@ -1,79 +1,62 @@
 // Thẻ thông tin nổi phía dưới bản đồ, dùng chung cho map.js (điện thoại) và map.web.js (web)
 import React from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLang } from '../shared/i18n';
-import { C, FONT, SHADOW } from '../shared/theme';
-import { Kicker } from './ui';
-import { poiImageSource } from './poiImages';
+import { Banner, Btn, Chip } from '../shared/ui';
+import { C } from '../shared/theme';
 
-export default function MapSheet({ sel, onClose, onListen, style, footnote }) {
+export default function MapSheet({ sel, onClose, onDirections, onListen, busy, err, route, label, tours, onTour, style }) {
     const { t } = useLang();
-    const img = sel ? poiImageSource(sel) : null;
-
     return (
-        <View pointerEvents="box-none" style={{
-            position: 'absolute', left: 0, right: 0, bottom: 90, paddingHorizontal: 12,
-            alignItems: 'center', zIndex: 10,
-        }}>
-            <View style={[{
-                width: '100%', maxWidth: 700, backgroundColor: C.card,
-                borderRadius: 24, borderWidth: 1, borderColor: C.border,
-                paddingHorizontal: 14, paddingTop: 8, paddingBottom: 14, ...SHADOW,
-            }, style]}>
-                <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.border, marginBottom: 10 }} />
+        <View style={[{
+            position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fff',
+            borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14,
+            elevation: 10, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: -2 },
+        }, style]}>
+            <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.border, marginBottom: 10 }} />
 
-                {sel ? (
-                    <View>
-                        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-                            <View style={{ width: 66, height: 66, borderRadius: 18, overflow: 'hidden', backgroundColor: C.primaryLight }}>
-                                {img ? (
-                                    <Image source={img} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                                ) : (
-                                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                                        <Ionicons name="location" size={24} color={C.primary} />
-                                    </View>
-                                )}
-                            </View>
-                            <View style={{ flex: 1, marginLeft: 12, paddingRight: 4 }}>
-                                <Kicker color={C.accent}>Linh Ứng</Kicker>
-                                <Text numberOfLines={2} style={{ fontFamily: FONT.serif, fontSize: 19, fontWeight: '700', color: C.text, lineHeight: 25, marginTop: 3 }}>
-                                    {sel.title}
-                                </Text>
-                            </View>
-                            <Pressable onPress={onClose} hitSlop={12} accessibilityLabel={t('close')}
-                                style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
-                                <Ionicons name="close" size={18} color={C.muted} />
-                            </Pressable>
+            {sel ? (
+                <View style={{ marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: 10 }}>
+                            <Ionicons name="location" size={18} color={C.primary} />
                         </View>
-
-                        <Pressable onPress={onListen} accessibilityRole="button"
-                            style={({ pressed }) => ({
-                                flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: 15,
-                                marginTop: 12, backgroundColor: C.primary, opacity: pressed ? 0.88 : 1,
-                            })}>
-                            <Ionicons name="headset" size={17} color={C.accent} />
-                            <Text style={{ color: C.onPrimary, fontWeight: '800', fontSize: 14, marginLeft: 8 }}>{t('listen')}</Text>
+                        <Text numberOfLines={2} style={{ flex: 1, fontSize: 17, fontWeight: '800', color: C.text }}>{sel.title}</Text>
+                        <Pressable onPress={onClose} hitSlop={12} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+                            <Ionicons name="close" size={22} color={C.muted} />
                         </Pressable>
                     </View>
-                ) : (
-                    <View>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 18 }}>
-                                <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: C.card, borderWidth: 2, borderColor: C.accent, marginRight: 7 }} />
-                                <Text style={{ color: C.text, fontSize: 12.5, fontWeight: '600' }}>{t('legend_spot')}</Text>
-                            </View>
-                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: 'rgba(192,145,60,0.22)', borderWidth: 1.5, borderColor: C.accent, marginRight: 7 }} />
-                                <Text style={{ color: C.text, fontSize: 12.5, fontWeight: '600' }}>{t('legend_radius')}</Text>
-                            </View>
-                        </View>
+                    <View style={{ flexDirection: 'row', marginTop: 10 }}>
+                        <Btn small style={{ flex: 1, marginRight: 8 }} title={`🧭 ${t('directions')}`} onPress={onDirections} />
+                        <Btn small kind="ghost" style={{ flex: 1 }} title={`🎧 ${t('listen')}`} onPress={onListen} />
                     </View>
-                )}
-                {footnote ? (
-                    <Text style={{ color: C.muted, fontSize: 9.5, marginTop: 8 }}>{footnote}</Text>
-                ) : null}
-            </View>
+                </View>
+            ) : null}
+
+            {busy ? <ActivityIndicator color={C.primary} style={{ marginVertical: 6 }} /> : null}
+            {err ? <Banner kind="danger" text={err} /> : null}
+            {route && !busy ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.primaryLight, borderRadius: 12, padding: 10, marginBottom: 10 }}>
+                    <Ionicons name="walk" size={18} color={C.primary} />
+                    <Text numberOfLines={2} style={{ color: C.primaryDark, fontWeight: '700', marginLeft: 8, flex: 1 }}>
+                        {label} · {Math.round(route.distance)} m · ~{Math.max(1, Math.round(route.duration / 60))} {t('min')}
+                    </Text>
+                </View>
+            ) : null}
+
+            {route?.provider === 'straight-line' && !busy ? (
+                <Text style={{ color: C.muted, fontSize: 11, marginBottom: 8 }}>{t('route_preview')}</Text>
+            ) : null}
+
+            {tours && tours.length ? (
+                <>
+                    <Text style={{ color: C.muted, fontWeight: '700', marginBottom: 6 }}>{t('tours')}</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                        {tours.map((tr) => <Chip key={tr.id} label={`${tr.name} · ${tr.duration}′`} onPress={() => onTour(tr)} />)}
+                    </ScrollView>
+                </>
+            ) : null}
         </View>
     );
 }

@@ -1,16 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { api } from '../shared/api';
 import { useLang } from '../shared/i18n';
-import { ErrorState } from '../shared/ui';
-import { C, FONT, SHADOW } from '../shared/theme';
+import { Btn, ErrorState } from '../shared/ui';
+import { C } from '../shared/theme';
 import { play, enqueue, stop } from './narrator';
 import { getCachedNarration, enqueueListen, resolveAudioUrl } from './offline';
-import { GoldLine } from './ui';
 
 // Tải thuyết minh (API, fallback cache offline), phát audio/TTS, ghi nhận lượt nghe có thời lượng
-export default function NarrationPlayer({ poiId, autoPlay = false, source = 'manual', maxHeight = 220, hideTitle = false }) {
+export default function NarrationPlayer({ poiId, autoPlay = false, source = 'manual', maxHeight = 220 }) {
   const { lang, t, deviceId } = useLang();
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
@@ -105,53 +103,17 @@ export default function NarrationPlayer({ poiId, autoPlay = false, source = 'man
   };
 
   if (err) return <ErrorState title={t('load_error')} message={err} retryLabel={t('retry')} onRetry={() => setTries((n) => n + 1)} />;
-  if (!data) {
-    return (
-      <View style={{ alignItems: 'center', paddingVertical: 34 }}>
-        <ActivityIndicator color={C.primary} size="large" />
-        <Text style={{ color: C.muted, marginTop: 10, fontSize: 12.5 }}>{t('loading')}</Text>
-      </View>
-    );
-  }
-
+  if (!data) return <ActivityIndicator style={{ margin: 24 }} color={C.primary} size="large" />;
   return (
     <View>
-      {hideTitle ? null : (
-        <>
-          <Text style={{ fontFamily: FONT.serif, fontSize: 23, fontWeight: '700', color: C.text, lineHeight: 30 }}>{data.title}</Text>
-          <GoldLine style={{ marginTop: 8, marginBottom: 12 }} />
-        </>
-      )}
-
-      {data.offline ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: C.warnBg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 10 }}>
-          <Ionicons name="cloud-offline-outline" size={13} color={C.warn} />
-          <Text style={{ color: C.warn, fontSize: 11.5, fontWeight: '700', marginLeft: 5 }}>{t('offline_playing')}</Text>
-        </View>
-      ) : null}
-
-      <View style={{ flexDirection: 'row', backgroundColor: C.surface, borderRadius: 16, borderWidth: 1, borderColor: C.border, overflow: 'hidden' }}>
-        <View style={{ width: 3, backgroundColor: C.accent }} />
-        <ScrollView style={{ maxHeight }} contentContainerStyle={{ padding: 14 }} nestedScrollEnabled>
-          <Text style={{ fontSize: 15.5, lineHeight: 26, color: C.text }}>{data.text}</Text>
-        </ScrollView>
-      </View>
-
-      <Pressable onPress={toggle} accessibilityRole="button"
-        style={({ pressed }) => ({
-          flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 54, borderRadius: 16,
-          marginTop: 16, backgroundColor: playing ? C.primaryDark : C.primary, opacity: pressed ? 0.88 : 1, ...SHADOW,
-        })}>
-        <View style={{
-          width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center',
-          backgroundColor: playing ? 'rgba(255,246,230,0.18)' : C.accent,
-        }}>
-          <Ionicons name={playing ? 'stop' : 'play'} size={16} color={playing ? C.onPrimary : C.night} />
-        </View>
-        <Text style={{ color: C.onPrimary, fontWeight: '800', fontSize: 15, marginLeft: 10 }}>
-          {playing ? t('stop') : t('listen')}
-        </Text>
-      </Pressable>
+      <Text style={{ fontSize: 21, fontWeight: '800', color: C.text, marginBottom: 6 }}>{data.title}</Text>
+      {data.offline ? <Text style={{ color: C.warn, fontWeight: '600', marginBottom: 8 }}>{t('offline_playing')}</Text> : null}
+      <ScrollView style={{ maxHeight, backgroundColor: C.surface, borderRadius: 12, padding: 12 }} nestedScrollEnabled>
+        <Text style={{ fontSize: 16, lineHeight: 25, color: C.text }}>{data.text}</Text>
+      </ScrollView>
+      <Btn style={{ marginTop: 14 }} kind={playing ? 'danger' : 'primary'}
+        title={playing ? `■  ${t('stop')}` : `▶  ${t('listen')}`}
+        onPress={toggle} />
     </View>
   );
 }

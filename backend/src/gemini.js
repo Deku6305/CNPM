@@ -1,4 +1,4 @@
-// Gọi Gemini REST API: dịch nội dung và text-to-speech
+// Gọi Gemini REST API: chat, dịch nội dung, text-to-speech
 // Đọc env tại thời điểm gọi (không cache ở module scope) để không phụ thuộc thứ tự dotenv.config().
 const apiKey = () => process.env.GEMINI_API_KEY;
 const chatModel = () => process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -30,6 +30,15 @@ async function generate(model, body, { timeoutMs = 30000 } = {}) {
 }
 
 const textOf = (j) => (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+
+async function chat({ system, history = [], message }) {
+  const contents = [
+    ...history.map((h) => ({ role: h.role === 'user' ? 'user' : 'model', parts: [{ text: h.text }] })),
+    { role: 'user', parts: [{ text: message }] },
+  ];
+  const j = await generate(chatModel(), { system_instruction: { parts: [{ text: system }] }, contents });
+  return textOf(j).trim();
+}
 
 // Dịch {title, short_description, narration_text} sang ngôn ngữ đích, trả về JSON cùng cấu trúc
 async function translatePoi(obj, langName) {
@@ -66,4 +75,4 @@ async function tts(text, voice = 'Kore') {
   return wav(Buffer.from(b64, 'base64'));
 }
 
-export default { enabled, translatePoi, tts };
+export default { enabled, chat, translatePoi, tts };

@@ -1,4 +1,4 @@
-﻿services:
+services:
   db:
     image: postgres:16-alpine
     container_name: linhung_db
@@ -68,6 +68,7 @@
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       GEMINI_TTS_MODEL: ${GEMINI_TTS_MODEL:-gemini-2.5-flash-preview-tts}
       ENABLE_TTS: ${ENABLE_TTS:-true}
+      BANK_INFO: ${BANK_INFO:-Vietcombank - 0123456789 - CHUA LINH UNG}
       NARRATION_SERVICE_URL: http://narration:3003
       APP_SCHEME: ${APP_SCHEME:-linhung}
       ENABLE_JOB_QUEUE: ${ENABLE_JOB_QUEUE:-true}

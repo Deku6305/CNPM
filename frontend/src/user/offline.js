@@ -1,3 +1,4 @@
+import { loadPrefs } from '../shared/prefs';
 // Lớp offline: lưu gói nội dung (POI + bản dịch + tuyến) vào bộ nhớ thiết bị,
 // hàng đợi lượt nghe / toạ độ khi mất mạng, và bản audio đã tải sẵn.
 // Gói nội dung dùng SQLite trên native (contentStore.native.js) và AsyncStorage trên web;
@@ -144,6 +145,7 @@ export const flushListens = async () => {
 /* ------------------------------- Toạ độ GPS ------------------------------- */
 
 export const queueTracks = async (deviceId, points) => {
+  if ((await loadPrefs()).shareTracks !== true) return;
   if (!deviceId || !points?.length) return;
   const queue = await readJSON(K_TRACKS, []);
   queue.push(...points.slice(-100));
@@ -151,6 +153,7 @@ export const queueTracks = async (deviceId, points) => {
 };
 
 export const flushTracks = async (deviceId) => {
+  if ((await loadPrefs()).shareTracks !== true) { await AsyncStorage.removeItem(K_TRACKS); return 0; }
   const queue = await readJSON(K_TRACKS, []);
   if (!queue.length || !deviceId) return 0;
   try {

@@ -34,7 +34,7 @@ export default function AdminPanel() {
         </Pressable>),
     }}>
       <Tabs.Screen name="index" options={{ title: 'Tổng quan', tabBarIcon: icon('speedometer') }} />
-      <Tabs.Screen name="pois" options={{ title: 'POI', tabBarIcon: icon('location') }} />
+      <Tabs.Screen name="pois" options={{ title: 'Điểm di tích', tabBarIcon: icon('location') }} />
       <Tabs.Screen name="translations" options={{ title: 'Bản dịch', tabBarIcon: icon('language') }} />
       <Tabs.Screen name="tours" options={{ title: 'Tuyến', tabBarIcon: icon('trail-sign') }} />
       <Tabs.Screen name="audio" options={{ title: 'Audio', tabBarIcon: icon('musical-notes') }} />

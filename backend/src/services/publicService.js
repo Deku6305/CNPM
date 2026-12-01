@@ -1,4 +1,6 @@
 // Nghiệp vụ phía khách: heartbeat, ghi lượt nghe, tuyến GPS ẩn danh, lấy thuyết minh (dịch + TTS).
+import { db } from '../configs/database.js';
+import contentService from './ContentService.js';
 import fs from 'fs';
 import path from 'path';
 import appSessionsRepository from '../repositories/appSessionsRepository.js';
@@ -141,6 +143,43 @@ export const getNarration = async (poiId, requested, origin) => {
   };
 };
 
+export const getOrdersByDevice = async (deviceId, lang) => {
+    const { rows } = await db.query(
+        `SELECT * FROM orders WHERE device_id = $1 AND customer_deleted_at IS NULL
+         ORDER BY created_at DESC, id DESC`, [String(deviceId)]
+    );
+    return rows;
+};
+
+// Gỡ khỏi danh sách khách; giữ nguyên đơn đã trả tiền để bảo toàn doanh thu.
+// Kiểm tra cả thiết bị sở hữu và mã vé bí mật; không cho xóa đơn của thiết bị khác.
+export const deleteCustomerOrder = async (id, { deviceId, qrToken } = {}) => {
+    if (!/^[1-9][0-9]*$/.test(String(id)) ||
+        typeof deviceId !== 'string' || !deviceId || deviceId.length > 64 ||
+        typeof qrToken !== 'string' || !qrToken || qrToken.length > 40) {
+        const error = new Error('Thông tin xóa đơn không hợp lệ');
+        error.status = 400;
+        throw error;
+    }
+    const { rows } = await db.query(
+        `UPDATE orders SET customer_deleted_at = COALESCE(customer_deleted_at, now()),
+         status = CASE WHEN status = 'pending' THEN 'cancelled'::order_status ELSE status END
+         WHERE id = $1 AND device_id = $2 AND qr_token = $3 RETURNING id`,
+        [String(id), deviceId, qrToken]
+    );
+    if (!rows.length) {
+        const error = new Error('Không tìm thấy đơn hàng của thiết bị này');
+        error.status = 404;
+        throw error;
+    }
+    return { ok: true, id: rows[0].id };
+};
+
+export const createOrder = async (orderData) => {
+    try { return await contentService.createOrder(orderData); } catch (error) { throw error; }
+};
+
 export default {
+  getOrdersByDevice, deleteCustomerOrder, createOrder,
   language, getLanguages, heartbeat, recordListen, finishListen, saveTracks, getNarration,
 };

@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import multer from 'multer';
 import { requireRole } from '../auth.js';
 import controller from '../controllers/adminController.js';
@@ -8,6 +8,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 
 
 router.use(requireRole('admin'));
 
+router.get('/revenue', controller.getRevenue);
 router.get('/stats', controller.getStats);
 router.get('/listens', controller.getListens);
 router.get('/listens/history', controller.listensHistory);

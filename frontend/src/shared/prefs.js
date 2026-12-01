@@ -14,7 +14,7 @@ export const RADIUS_SCALE = { small: 0.75, normal: 1, wide: 1.25 };
 
 export const RATE = { slow: 0.85, normal: 0.95, fast: 1.1 };
 
-const defaults = () => ({ sensitivity: 'normal', radius: 'normal', voice: null, voiceLang: null, rate: 'normal' });
+const defaults = () => ({ sensitivity: 'normal', radius: 'normal', voice: null, voiceLang: null, rate: 'normal', shareTracks: false });
 
 let cached = defaults();
 
