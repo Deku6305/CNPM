@@ -1,0 +1,126 @@
+﻿services:
+  db:
+    image: postgres:16-alpine
+    container_name: linhung_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - linhung_pgdata:/var/lib/postgresql/data
+      - ./database/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Service riêng: dịch nội dung + tổng hợp giọng nói (gọi nội bộ qua HTTP)
+  narration:
+    build:
+      context: .
+      dockerfile: narration-service/Dockerfile
+    image: ${NARRATION_IMAGE:-linhung-narration:local}
+    container_name: linhung_narration
+    restart: unless-stopped
+    environment:
+      PORT: 3003
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_TTS_MODEL: ${GEMINI_TTS_MODEL:-gemini-2.5-flash-preview-tts}
+      TTS_PROVIDER_VI: ${TTS_PROVIDER_VI:-google}
+      AUDIO_DIR: /data/audio
+    volumes:
+      - linhung_audio:/data/audio
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3003/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./backend
+    image: ${API_IMAGE:-linhung-api:local}
+    container_name: linhung_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      narration:
+        condition: service_started
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_TTS_MODEL: ${GEMINI_TTS_MODEL:-gemini-2.5-flash-preview-tts}
+      ENABLE_TTS: ${ENABLE_TTS:-true}
+      NARRATION_SERVICE_URL: http://narration:3003
+      APP_SCHEME: ${APP_SCHEME:-linhung}
+      ENABLE_JOB_QUEUE: ${ENABLE_JOB_QUEUE:-true}
+      JOB_WORKER: external
+      AUDIO_DIR: /data/audio
+      UPLOAD_DIR: /data/uploads
+    ports:
+      - "${API_PORT:-3001}:3001"
+    volumes:
+      - linhung_audio:/data/audio
+      - linhung_uploads:/data/uploads
+
+  # Worker lấy job dịch/TTS từ PostgreSQL rồi gọi narration-service
+  worker:
+    build: ./backend
+    image: ${API_IMAGE:-linhung-api:local}
+    container_name: linhung_worker
+    restart: unless-stopped
+    command: ["node", "src/jobs/worker.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+      narration:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_TTS_MODEL: ${GEMINI_TTS_MODEL:-gemini-2.5-flash-preview-tts}
+      ENABLE_TTS: ${ENABLE_TTS:-true}
+      ENABLE_JOB_QUEUE: "true"
+      JOB_QUEUE_INTERVAL_MS: ${JOB_QUEUE_INTERVAL_MS:-3000}
+      NARRATION_SERVICE_URL: http://narration:3003
+      AUDIO_DIR: /data/audio
+    volumes:
+      - linhung_audio:/data/audio
+
+  adminer:
+    image: adminer:latest
+    container_name: linhung_adminer
+    restart: unless-stopped
+    depends_on: [db]
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+
+volumes:
+  linhung_pgdata:
+  linhung_audio:
+  linhung_uploads:

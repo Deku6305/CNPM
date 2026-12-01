@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Chùa Linh Ứng",
+    "slug": "linhung-guide",
+    "scheme": "linhung",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Cần vị trí để tự động phát thuyết minh khi bạn đến gần điểm tham quan trong chùa.",
+          "locationAlwaysAndWhenInUsePermission": "Cần vị trí cả khi ứng dụng ở nền để tự phát thuyết minh khi bạn đến gần điểm tham quan.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-status-bar",
+      "expo-audio",
+      "expo-font",
+      "expo-asset",
+      "expo-task-manager"
+    ],
+    "android": {
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "ios": {
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio",
+          "location"
+        ],
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Cần vị trí cả khi ứng dụng ở nền để tự phát thuyết minh khi bạn đến gần điểm tham quan.",
+        "NSLocationAlwaysUsageDescription": "Cần vị trí cả khi ứng dụng ở nền để tự phát thuyết minh khi bạn đến gần điểm tham quan."
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    }
+  }
+}

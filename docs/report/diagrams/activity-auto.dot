@@ -1,0 +1,40 @@
+digraph activity_auto {
+  graph [rankdir=TB, fontname="Arial", fontsize=10, nodesep=0.3, ranksep=0.28, bgcolor="white", pad=0.2, size="7,9"];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=9, fillcolor="#FFEDD5", color="#C2410C", margin="0.16,0.07"];
+  edge [fontname="Arial", fontsize=8, color="#4B5563", arrowsize=0.6];
+
+  start [label="Mở ứng dụng", shape=ellipse, fillcolor="#DCFCE7", color="#15803D"];
+  a1 [label="Khởi động GuideProvider\n+ đồng bộ gói nội dung"];
+  a2 [label="Xin quyền vị trí foreground"];
+  d1 [label="Được cấp quyền?", shape=diamond, style="filled", fillcolor="#FEF3C7", color="#B45309", margin="0.02,0.02"];
+  a3 [label="Bật theo dõi nền (expo-task-manager)\nwatchPositionAsync: 5 m / 3 giây"];
+  a4 [label="Nhận điểm GPS mới"];
+  d2 [label="Điểm dùng được?\naccuracy ≤ ngưỡng, speed ≤ 35 m/s", shape=diamond, style="filled", fillcolor="#FEF3C7", color="#B45309", margin="0.02,0.02"];
+  a5 [label="Chọn POI trong bán kính\nưu tiên priority, rồi khoảng cách"];
+  d3 [label="Có POI trong vùng?", shape=diamond, style="filled", fillcolor="#FEF3C7", color="#B45309", margin="0.02,0.02"];
+  d4 [label="Trong vùng ≥ debounce\n2–8 giây?", shape=diamond, style="filled", fillcolor="#FEF3C7", color="#B45309", margin="0.02,0.02"];
+  d5 [label="Hết cooldown\n10 phút?", shape=diamond, style="filled", fillcolor="#FEF3C7", color="#B45309", margin="0.02,0.02"];
+  a6 [label="Lưu cooldown vào AsyncStorage\nDừng bản đang phát"];
+  a7 [label="Mở popup + phát audio/TTS\nđúng ngôn ngữ đang chọn"];
+  a8 [label="Ghi lượt nghe source = auto\n(qua /api/pois/:id/listen)"];
+  a9 [label="Bỏ qua, chờ điểm GPS tiếp theo"];
+  a10 [label="Thông báo cần quyền vị trí\n(hướng dẫn mở Cài đặt)"];
+  stop [label="Kết thúc phiên", shape=ellipse, fillcolor="#DCFCE7", color="#15803D"];
+
+  start -> a1 -> a2 -> d1;
+  d1 -> a3 [label="Có"];
+  d1 -> a10 [label="Không"];
+  a3 -> a4 -> d2;
+  d2 -> a5 [label="Có"];
+  d2 -> a9 [label="Không"];
+  a5 -> d3;
+  d3 -> d4 [label="Có"];
+  d3 -> a9 [label="Không"];
+  d4 -> d5 [label="Có"];
+  d4 -> a9 [label="Không"];
+  d5 -> a6 [label="Có"];
+  d5 -> a9 [label="Không"];
+  a6 -> a7 -> a8 -> a9;
+  a9 -> a4 [style=dashed, label="vòng lặp GPS"];
+  a10 -> stop;
+}

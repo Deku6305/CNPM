@@ -1,0 +1,27 @@
+digraph erd {
+  graph [rankdir=TB, fontname="Arial", fontsize=10, nodesep=0.4, ranksep=0.5, bgcolor="white", pad=0.2, size="9,7"];
+  node [shape=record, style="filled", fontname="Arial", fontsize=8.5, fillcolor="#FFF7ED", color="#9A3412", penwidth=1];
+  edge [color="#4B5563", arrowsize=0.6, penwidth=1];
+
+  accounts [label="{accounts|id PK\l email UNIQUE\l password_hash\l full_name\l role\l is_active\l created_at\l}"];
+  app_sessions [label="{app_sessions|id PK\l device_id UNIQUE\l lang\l platform\l first_seen\l last_seen\l}", fillcolor="#F3F4F6", color="#6B7280"];
+  location_tracks [label="{location_tracks|id PK\l device_id\l latitude, longitude\l accuracy\l recorded_at\l}", fillcolor="#F3F4F6", color="#6B7280"];
+  job_queue [label="{job_queue|id PK\l type\l payload JSONB\l status\l attempts / max_attempts\l dedupe_key UNIQUE\l run_after / locked_at\l}", fillcolor="#F3F4F6", color="#6B7280"];
+
+  languages [label="{languages|code PK\l name\l is_active\l}", fillcolor="#DBEAFE", color="#1D4ED8"];
+  pois [label="{pois|id PK\l code UNIQUE\l category\l latitude, longitude\l trigger_radius_m\l priority\l image_url, map_url\l sort_order, is_active\l created_at\l}", fillcolor="#FEE2E2", color="#B91C1C"];
+  tours [label="{tours|id PK\l code UNIQUE\l duration_minutes\l is_active\l created_at\l}", fillcolor="#DCFCE7", color="#15803D"];
+
+  poi_listens [label="{poi_listens|id PK\l poi_id FK\l language_code\l device_id\l source\l duration_ms\l completed\l client_id UNIQUE\l created_at\l}", fillcolor="#FEE2E2", color="#B91C1C"];
+  poi_translations [label="{poi_translations|poi_id PK, FK\l language_code PK, FK\l title\l short_description\l narration_text\l audio_url\l is_auto_translated\l updated_at\l}", fillcolor="#FEE2E2", color="#B91C1C"];
+  tour_pois [label="{tour_pois|tour_id PK, FK\l poi_id PK, FK\l stop_order\l}", fillcolor="#DCFCE7", color="#15803D"];
+  tour_translations [label="{tour_translations|tour_id PK, FK\l language_code PK, FK\l name\l description\l}", fillcolor="#DCFCE7", color="#15803D"];
+
+  pois -> poi_translations;
+  pois -> poi_listens;
+  pois -> tour_pois;
+  languages -> poi_translations [style=dashed, color="#6B7280"];
+  languages -> tour_translations [style=dashed, color="#6B7280"];
+  tours -> tour_pois;
+  tours -> tour_translations;
+}

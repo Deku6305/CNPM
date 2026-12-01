@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  backend:
+    name: Backend (lint + test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Kiểm tra cú pháp toàn bộ file JS
+        run: npm run lint
+      - name: Unit test geofence / validate
+        run: npm test
+
+  narration:
+    name: Narration service (install + syntax)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: narration-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --check src/index.js
+
+  frontend:
+    name: Frontend (check + export web)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Kiểm tra JSX + import + cấu hình app.json
+        run: npm run check
+      - name: Build bản web (Expo export)
+        run: npx expo export --platform web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: frontend/dist
+          if-no-files-found: warn
+
+  docker:
+    name: Docker build (api + narration)
+    runs-on: ubuntu-latest
+    needs: [backend, narration]
+    env:
+      POSTGRES_DB: linhung_test
+      POSTGRES_USER: linhung
+      POSTGRES_PASSWORD: linhung_test_password
+      JWT_SECRET: ci-only-not-for-production
+      GEMINI_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Kiểm tra docker compose
+        run: docker compose config
+      - name: Build image API + narration
+        run: docker compose build api narration
+
+  # Đẩy image lên GitHub Container Registry (chỉ khi push lên nhánh chính)
+  publish:
+    name: Publish images (GHCR)
+    runs-on: ubuntu-latest
+    needs: [docker]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Đăng nhập GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tên image (chữ thường)
+        id: names
+        run: |
+          REPO_LC=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          echo "repo=$REPO_LC" >> "$GITHUB_OUTPUT"
+      - name: Build & push API
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ steps.names.outputs.repo }}/api:latest
+            ghcr.io/${{ steps.names.outputs.repo }}/api:${{ github.sha }}
+      - name: Build & push narration
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./narration-service/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ steps.names.outputs.repo }}/narration:latest
+            ghcr.io/${{ steps.names.outputs.repo }}/narration:${{ github.sha }}
+
+  # Deploy qua SSH; chỉ chạy khi đã cấu hình secret DEPLOY_HOST
+  deploy:
+    name: Deploy (SSH)
+    runs-on: ubuntu-latest
+    needs: [publish]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+    steps:
+      - name: Chuẩn bị tên image
+        run: |
+          REPO_LC=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          echo "API_IMAGE=ghcr.io/$REPO_LC/api:${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "NARRATION_IMAGE=ghcr.io/$REPO_LC/narration:${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "GHCR_USER=${{ github.actor }}" >> "$GITHUB_ENV"
+      - name: SSH deploy
+        if: env.DEPLOY_HOST != ''
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          envs: API_IMAGE,NARRATION_IMAGE,GHCR_USER,GHCR_TOKEN,DEPLOY_PATH
+          script: |
+            cd "${DEPLOY_PATH:-/opt/linhung}"
+            if [ -n "$GHCR_TOKEN" ]; then
+              echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            fi
+            docker compose pull api narration worker
+            docker compose up -d --no-build
+            docker image prune -f
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}

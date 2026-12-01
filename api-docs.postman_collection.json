@@ -1,0 +1,364 @@
+{
+  "info": {
+    "_postman_id": "e9a0b79c-2ab5-4c12-a5dc-2e4b1c5c7a01",
+    "name": "Linh Ung Pagoda Guide API",
+    "description": "Bộ test API cho app thuyết minh Chùa Linh Ứng. Chạy API ở cổng 3001, gọi Auth/Login để tự lưu JWT, sau đó gọi các endpoint admin.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api" },
+    { "key": "token", "value": "" },
+    { "key": "poiId", "value": "1" },
+    { "key": "tourId", "value": "1" },
+    { "key": "lang", "value": "vi" },
+    { "key": "deviceId", "value": "postman-device-001" },
+    { "key": "clientId", "value": "postman-listen-001" }
+  ],
+  "item": [
+    {
+      "name": "Public",
+      "item": [
+        {
+          "name": "Health",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        },
+        {
+          "name": "Languages",
+          "request": { "method": "GET", "url": "{{baseUrl}}/languages" }
+        },
+        {
+          "name": "POIs",
+          "request": { "method": "GET", "url": "{{baseUrl}}/pois?lang={{lang}}" }
+        },
+        {
+          "name": "Sync (offline bundle)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.pois && body.pois[0]) { pm.collectionVariables.set('poiId', String(body.pois[0].id)); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/sync?lang={{lang}}" }
+        },
+        {
+          "name": "POI narration",
+          "request": { "method": "GET", "url": "{{baseUrl}}/pois/{{poiId}}/narration?lang={{lang}}" }
+        },
+        {
+          "name": "Tours",
+          "request": { "method": "GET", "url": "{{baseUrl}}/tours?lang={{lang}}" }
+        },
+        {
+          "name": "Record listen",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"lang\": \"vi\",\n  \"source\": \"auto\",\n  \"durationMs\": 0,\n  \"completed\": false,\n  \"clientId\": \"{{clientId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/pois/{{poiId}}/listen"
+          }
+        },
+        {
+          "name": "Finish listen",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durationMs\": 42000,\n  \"completed\": true\n}"
+            },
+            "url": "{{baseUrl}}/listens/1/finish"
+          }
+        },
+        {
+          "name": "Tracks (anonymous GPS)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"points\": [\n    { \"lat\": 10.7573, \"lng\": 106.7042, \"accuracy\": 9 },\n    { \"lat\": 10.7574, \"lng\": 106.7043, \"accuracy\": 8 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/tracks"
+          }
+        },
+        {
+          "name": "Heartbeat",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"lang\": \"vi\",\n  \"platform\": \"android\"\n}"
+            },
+            "url": "{{baseUrl}}/sessions/heartbeat"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.token) { pm.collectionVariables.set('token', body.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin1@demo.com\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/stats"
+          }
+        },
+        {
+          "name": "Listens by POI",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/listens"
+          }
+        },
+        {
+          "name": "Listens history",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/listens/history?days=7&page=1&size=25"
+          }
+        },
+        {
+          "name": "Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/analytics?days=30"
+          }
+        },
+        {
+          "name": "POIs",
+          "item": [
+            {
+              "name": "List",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": "{{baseUrl}}/admin/pois"
+              }
+            },
+            {
+              "name": "Get one",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": "{{baseUrl}}/admin/pois/{{poiId}}"
+              }
+            },
+            {
+              "name": "Create",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"CONG_DEMO\",\n  \"category\": \"gate\",\n  \"lat\": 16.1005,\n  \"lng\": 108.2779,\n  \"radius\": 30,\n  \"priority\": 5,\n  \"sortOrder\": 10,\n  \"mapUrl\": \"https://maps.google.com/?q=16.1005,108.2779\",\n  \"translations\": {\n    \"vi\": { \"title\": \"Cổng demo\", \"short\": \"Điểm mẫu\", \"narration\": \"Nội dung thuyết minh mẫu.\" },\n    \"en\": { \"title\": \"Demo gate\", \"short\": \"Sample site\", \"narration\": \"Sample narration.\" }\n  }\n}"
+                },
+                "url": "{{baseUrl}}/admin/pois"
+              }
+            },
+            {
+              "name": "Update",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"priority\": 12,\n  \"radius\": 35,\n  \"isActive\": true,\n  \"mapUrl\": \"https://maps.google.com/?q=10.7573,106.7042\"\n}"
+                },
+                "url": "{{baseUrl}}/admin/pois/{{poiId}}"
+              }
+            },
+            {
+              "name": "Delete",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": "{{baseUrl}}/admin/pois/{{poiId}}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Translations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/translations"
+          }
+        },
+        {
+          "name": "Job queue stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/jobs"
+          }
+        },
+        {
+          "name": "Audio",
+          "item": [
+            {
+              "name": "List files",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": "{{baseUrl}}/admin/audio"
+              }
+            },
+            {
+              "name": "Regenerate TTS (vi)",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": "{{baseUrl}}/admin/pois/{{poiId}}/audio/vi/regenerate"
+              }
+            },
+            {
+              "name": "Delete file",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": "{{baseUrl}}/admin/audio/poi_1_vi.wav"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload image/audio",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": "" }]
+            },
+            "url": "{{baseUrl}}/admin/uploads?kind=image"
+          }
+        },
+        {
+          "name": "Tours",
+          "item": [
+            {
+              "name": "List",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": "{{baseUrl}}/admin/tours"
+              }
+            },
+            {
+              "name": "Create",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"TOUR_DEMO\",\n  \"duration\": 45,\n  \"translations\": { \"vi\": { \"title\": \"Tuyến demo\", \"narration\": \"Mô tả tuyến\" } },\n  \"stops\": [1, 2]\n}"
+                },
+                "url": "{{baseUrl}}/admin/tours"
+              }
+            },
+            {
+              "name": "Update",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"duration\": 60,\n  \"isActive\": true\n}"
+                },
+                "url": "{{baseUrl}}/admin/tours/{{tourId}}"
+              }
+            },
+            {
+              "name": "Set stops",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"stops\": [1, 2, 3]\n}"
+                },
+                "url": "{{baseUrl}}/admin/tours/{{tourId}}/stops"
+              }
+            },
+            {
+              "name": "Delete",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+                "url": "{{baseUrl}}/admin/tours/{{tourId}}"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+@startuml
+title Kiến trúc triển khai – Chùa Linh Ứng Audio Guide
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+actor "Khách tham quan" as Guest
+actor "Quản trị viên" as Admin
+
+package "Thiết bị người dùng" {
+  component "Expo App\nReact Native + Web" as App
+}
+
+package "Docker Compose" {
+  component "Express API\n:3001" as API
+  component "Worker\nsrc/jobs/worker.js" as Worker
+  component "narration-service\n:3003" as Narration
+  database "PostgreSQL 16\n:5432" as DB
+  folder "audio/ · WAV / MP3" as Audio
+  component "Adminer\n:8080" as Adminer
+}
+
+cloud "Gemini API / Google TTS" as AI
+
+Guest --> App : sử dụng
+Admin --> App : đăng nhập JWT
+App --> API : REST /api/*\nHTTPS / JSON
+API --> DB : đọc/ghi nội dung,\nphiên, lượt nghe
+API --> Audio : phục vụ /audio/*
+API --> Narration : HTTP nội bộ\n(dịch, TTS)
+Worker --> DB : job_queue\nFOR UPDATE SKIP LOCKED
+Worker --> Narration : xử lý job
+Narration --> AI : dịch / tổng hợp giọng
+Narration --> Audio : ghi file audio
+Adminer --> DB : quản trị khi phát triển
+
+note right of App
+  Offline: SQLite / AsyncStorage
+  + cache audio trên thiết bị
+end note
+
+note bottom of Worker
+  API chỉ xếp job rồi trả ngay,
+  worker xử lý tuần tự ở nền.
+end note
+@enduml

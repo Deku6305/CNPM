@@ -1,0 +1,30 @@
+@startuml
+title UC-07 · Đồng bộ nội dung và dùng offline
+
+start
+:Mở app (GuideProvider.load);
+:Đọc gói nội dung đã lưu\nSQLite trên native, AsyncStorage trên web;
+if (Có cache?) then (Có)
+  :Hiển thị ngay nội dung từ cache;
+endif
+:Gọi GET /api/sync?lang=xx;
+if (Thành công?) then (Có)
+  :Lưu gói mới: POI, bản dịch, tuyến;
+  :Tải trước audio trên native (tối đa 40 file);
+  :Gửi lượt nghe và toạ độ đang chờ;
+  :Tắt nhãn "Ngoại tuyến";
+else (Không)
+  if (Có cache?) then (Có)
+    :Bật chế độ ngoại tuyến,\nvẫn phát audio đã tải;
+  else (Không)
+    :Thử API rút gọn /api/pois và /api/tours;
+    if (Cũng thất bại?) then (Có)
+      :Hiển thị "Không tải được dữ liệu",\ncho phép thử lại;
+      stop
+    else (Không)
+      :Hiển thị dữ liệu rút gọn,\nđánh dấu ngoại tuyến;
+    endif
+  endif
+endif
+stop
+@enduml

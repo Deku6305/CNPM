@@ -1,0 +1,45 @@
+{
+  "name": "linhung-guide",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "setup": "npx expo install react react-native expo-router expo-constants expo-linking expo-status-bar expo-location expo-speech expo-audio expo-sqlite expo-file-system react-native-maps @react-native-async-storage/async-storage react-native-safe-area-context react-native-screens @expo/vector-icons",
+    "start": "expo start",
+    "dev": "expo start --tunnel",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "check": "node scripts/check.cjs",
+    "export:web": "expo export --platform web",
+    "ci": "npm run check && npm run export:web"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~58.0.17",
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "^58.0.19",
+    "expo-asset": "~58.0.18",
+    "expo-audio": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.10",
+    "expo-linking": "~58.0.17",
+    "expo-location": "~58.0.22",
+    "expo-router": "~58.0.31",
+    "expo-speech": "~58.0.4",
+    "expo-sqlite": "^58.0.17",
+    "expo-status-bar": "~58.0.5",
+    "expo-task-manager": "~58.0.14",
+    "leaflet": "^1.9.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-maps": "1.29.11",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1",
+    "react-native-web": "^0.21.4"
+  },
+  "devDependencies": {
+    "@babel/parser": "^7.29.11",
+    "ws": "^8.22.0"
+  }
+}
